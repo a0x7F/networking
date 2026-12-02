@@ -4,4 +4,4 @@ Documentacja projektów sieciowych. Każdy projekt opisuje topologię, adresacj�
 
 | Projekt | Zakres |
 |---------|--------|
-| [01. Small Office Network](projects/01-small-office-network/) | Jedna sieć biura: brama, DHCP, DNS i lokalna strona |
+| [01. Small Office Network](projects/01-small-office-network/) | Dwie sieci, brama, DHCP, DNS i lokalna strona |

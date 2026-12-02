@@ -1,54 +1,50 @@
 # 01. Small Office Network
 
-Małe biuro na jednej sieci IPv4. Router jest bramą, przełącznik spina stacje, serwer trzyma stronę i nazwy. Komputery dostają adres same.
+Dwie sieci biura spięte jednym routerem. Po lewej jest serwer ze stroną i z nazwami. Po prawej stacja, która dochodzi tam przez bramę.
+
+![Topologia: serwer i PC0 na Switch0, PC1 na Switch1, oba przełączniki do Router0](topology.png)
 
 ## Topologia
 
-Gwiazda. Każdy host ma osobny kabel do przełącznika. Przełącznik jednym kablem wchodzi do routera.
+Router Cisco 2901 stoi w środku. Każdy jego port to osobna sieć `/24`. Po lewej przełącznik 2960 spina serwer i komputer. Po prawej drugi przełącznik spina drugą stację.
 
 ```text
-                    Router
-                 192.168.1.1/24
-                      |
-                   Switch
-         _____________|_____________
-        |         |        |        |
-       PC1       PC2      PC3     Server
-     (DHCP)    (DHCP)   (DHCP)  192.168.1.10/24
-                                 HTTP + DNS
+        Server0 .5          PC0 (DHCP)
+              \             /
+               \           /
+                Switch0
+                   |
+              Gi0/0  192.168.1.1
+                 Router0
+              Gi0/1  192.168.2.1
+                   |
+                Switch1
+                   |
+                  PC1 .10
 ```
 
 ## Adresacja
 
-Jedna podsieć `/24`, maska `255.255.255.0`. Trzy pierwsze liczby adresu są wspólne, więc urządzenia w biurze są dla siebie lokalne.
+| Urządzenie | Port | Adres | Maska | Brama | DNS |
+|------------|------|-------|-------|-------|-----|
+| Router0 | GigabitEthernet0/0 | `192.168.1.1` | `/24` | — | — |
+| Router0 | GigabitEthernet0/1 | `192.168.2.1` | `/24` | — | — |
+| Server0 | FastEthernet0 | `192.168.1.5` | `/24` | `192.168.1.1` | `192.168.1.5` |
+| PC0 | FastEthernet0 | `192.168.1.100` z DHCP | `/24` | `192.168.1.1` | `192.168.1.5` |
+| PC1 | FastEthernet0 | `192.168.2.10` | `/24` | `192.168.2.1` | `192.168.1.5`, gdy ma wejść po nazwie |
 
-| Urządzenie | Interfejs | Adres | Maska | Brama | DNS |
-|------------|-----------|-------|-------|-------|-----|
-| Router | GigabitEthernet0/0 | `192.168.1.1` | `/24` | — | — |
-| Server | FastEthernet0 | `192.168.1.10` | `/24` | `192.168.1.1` | `192.168.1.10` |
-| PC1–PC3 | FastEthernet0 | z puli `.100`–`.150` | `/24` | `192.168.1.1` | `192.168.1.10` |
-
-Pula DHCP jest na routerze. Nazwa `www.biuro.local` wskazuje na `192.168.1.10`.
+Dwa porty routera nie mogą leżeć w `192.168.1` naraz. Inaczej obie strony twierdziłyby, że to ta sama sieć.
 
 ## Usługi
 
-- DHCP rozdaje adres, maskę, bramę i serwer DNS.
-- DNS na serwerze tłumaczy `www.biuro.local` na `192.168.1.10`.
-- HTTP na tym samym serwerze oddaje stronę.
-- Brama domyślna `192.168.1.1` jest drogą poza biuro. Do serwera w tej samej sieci stacja jej nie potrzebuje.
+DHCP na routerze obsługuje tylko lewą sieć. Adresy `.1`–`.99` są wyjęte, więc brama i serwer zostają na swoich numerach. Pierwszy komputer dostał `192.168.1.100`, a razem z nim bramę i DNS.
+
+Serwer trzyma stronę HTTP na porcie 80. Rekord A `www.biuro.local` wskazuje `192.168.1.5`.
 
 ## Ruch
 
-1. Stacja bez adresu rozgłasza DHCP Discover. Serwer DHCP odpowiada Offer, stacja bierze adres Requestem, router potwierdza Acknowledge.
-2. Pierwszy kontakt z serwerem zaczyna się od ARP: stacja pyta o MAC adresu `192.168.1.10` i dostaje go, zanim poleci cokolwiek dalej.
-3. Wejście na `www.biuro.local` to zapytanie DNS po UDP do `192.168.1.10`.
-4. Sama strona idzie już TCP na port 80.
-5. Ping do serwera albo bramy to ICMP.
+Stacja w lewej sieci pyta ARP o MAC serwera i dopiero potem wysyła ping ICMP. Stacja po prawej w tabeli ARP ma tylko bramę `192.168.2.1`. Do `192.168.1.5` nie idzie wprost. Pakiet oddaje routerowi, a ten wypuszcza go lewym portem.
 
-## Awarie, które ta sieć tłumaczy
+Wejście na `www.biuro.local` to najpierw DNS (UDP) do `192.168.1.5`, potem HTTP w TCP na port 80, pod ten sam adres. Wyłączenie DNS gasi nazwę. Ping na `192.168.1.5` dalej wraca.
 
-| Stan | Skutek |
-|------|--------|
-| Maska stacji zmieniona na `/25` | Serwer `.10` wypada z lokalnej połowy adresu z puli `.100+`. Ping pada mimo kabla |
-| Pusta brama | Serwer w tej samej sieci nadal odpowiada. Cel poza biurem już nie |
-| Brak DNS | Ping na `192.168.1.10` działa. Nazwa `www.biuro.local` nie |
+PC1 otwiera serwer po numerze `192.168.1.5` bez DNS. Po nazwie tylko wtedy, gdy jego pole DNS wskazuje `192.168.1.5`. Samo `.5` znaczyłoby `192.168.2.5`, kogoś w prawej sieci.
