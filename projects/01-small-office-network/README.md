@@ -8,21 +8,6 @@ Two office networks joined by one router. The left side holds the web and DNS se
 
 A Cisco 2901 sits in the middle. Each of its ports is its own `/24`. A 2960 on the left connects the server and a PC. A second 2960 on the right connects the other PC.
 
-```text
-        Server0 .5          PC0 (DHCP)
-              \             /
-               \           /
-                Switch0
-                   |
-              Gi0/0  192.168.1.1
-                 Router0
-              Gi0/1  192.168.2.1
-                   |
-                Switch1
-                   |
-                  PC1 .10
-```
-
 ## Addressing
 
 | Device | Port | Address | Mask | Gateway | DNS |

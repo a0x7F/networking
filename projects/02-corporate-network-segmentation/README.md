@@ -4,22 +4,6 @@ A two-floor office that used to be one flat LAN. Departments stay separated even
 
 ![Topology: IT, HR, and Finance on the left switch, IT, Finance, and a guest laptop on the right, server and router on the core switch](topology.png)
 
-```text
-  PC0 IT .10      PC2 HR .10      PC4 Finance .11
-         \             |              /
-          \            |             /
-                 SW1  192.168.99.3
-                       |
-                    trunk
-                       |
-  Laptop guest .10     SW0  192.168.99.2 ---- Server .10
-  PC1 IT .11           |  \
-  PC3 Finance .10      |   trunk to R1
-         \             |     Gi0/0
-          \            |      |
-                 SW2  192.168.99.4
-```
-
 SW1 is the left floor, SW2 the right floor, SW0 the core. One cable from the core switch reaches the router. The router is a Cisco 2911. The switches are 2960-24TT.
 
 ## VLANs
