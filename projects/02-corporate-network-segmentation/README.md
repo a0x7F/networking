@@ -2,6 +2,8 @@
 
 A two-floor office that used to be one flat LAN. Departments stay separated even when people sit on the same switch, and a person on the other floor can still be in the same department.
 
+![Topology: IT, HR, and Finance on the left switch, IT, Finance, and a guest laptop on the right, server and router on the core switch](topology.png)
+
 ```text
   PC0 IT .10      PC2 HR .10      PC4 Finance .11
          \             |              /
